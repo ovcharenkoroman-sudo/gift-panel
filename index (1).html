@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Фильтры подарков</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --page:var(--tg-theme-secondary-bg-color,#efeff4);
+  --cell:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+  --text:var(--tg-theme-text-color,#111);
+  --hint:var(--tg-theme-hint-color,#707579);
+  --accent:var(--tg-theme-button-color,#2481cc);
+  --on-accent:var(--tg-theme-button-text-color,#fff);
+  --line:rgba(127,127,127,.25);
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:var(--tg-theme-secondary-bg-color,#0f0f0f);
+  --cell:var(--tg-theme-section-bg-color,#1c1c1d);
+  --text:var(--tg-theme-text-color,#fff);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:12px 12px calc(24px + env(safe-area-inset-bottom));background:var(--page);color:var(--text);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h2{font-size:13px;font-weight:600;color:var(--hint);margin:18px 12px 6px}
+section{background:var(--cell);border-radius:12px;padding:0 12px}
+section>*{border-bottom:1px solid var(--line)}
+section>:last-child{border-bottom:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
+.stack{display:block;padding-top:10px}
+input,select{font:inherit;color:inherit;background:transparent;border:0}
+input[type=number]{width:90px;flex:none;text-align:right;color:var(--accent)}
+input[type=text]{width:100%;padding:6px 0 12px}
+input::placeholder{color:var(--hint)}
+select{color:var(--accent);max-width:62%}
+input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+input[type=range]{width:100%;margin:8px 0 12px;accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips span{display:block;padding:7px 11px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.chips small{display:block;color:var(--hint);font-variant-numeric:tabular-nums}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chips input:checked+span small{color:inherit;opacity:.85}
+.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:13px;color:var(--hint);margin:6px 12px;overflow-wrap:anywhere}
+#save{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600}
+
+body{max-width:520px;margin:0 auto}
+header{padding:8px 12px 4px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}
+header p{margin:0;color:var(--hint);font-size:14px}
+h2{font-size:15px;color:var(--text);margin:24px 12px 8px}
+section{border-radius:16px;padding:0 14px}
+.row{min-height:52px}
+input[type=number],select{background:rgba(127,127,127,.12);border-radius:8px;padding:5px 9px}
+input[type=text]{border-radius:0}
+input[type=checkbox]{appearance:none;width:46px;height:28px;border-radius:14px;background:rgba(127,127,127,.35);position:relative;cursor:pointer;margin:0}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateX(18px)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.chips span{height:100%;border-radius:12px;cursor:pointer}
+.chips input{width:1px;height:1px}
+output{font-weight:700;color:var(--accent)}
+#save{font:inherit;font-weight:600;border-radius:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Фильтры подарков</h1><p>Что бот будет искать для флипа</p></header>
+<form id="filters" autocomplete="off">
+<section>
+  <label class="row">Поиск включён <input type="checkbox" name="on"></label>
+</section>
+
+<h2>Где искать</h2>
+<section>
+  <label class="row">MRKT <input type="checkbox" name="mrkt"></label>
+  <label class="row">Portals <input type="checkbox" name="portals"></label>
+  <label class="row">Thermos (все маркеты, без входа) <input type="checkbox" name="thermos"></label>
+</section>
+
+<h2>Какие подарки</h2>
+<section>
+  <label class="row">Топ коллекций по обороту <input type="number" name="top" min="0" inputmode="numeric"></label>
+  <label class="stack">Или только эти, через запятую <input type="text" name="gifts" placeholder="Toy Bear, Lunar Snake"></label>
+</section>
+<p class="note">0 в топе означает все коллекции, тогда один круг идёт долго.</p>
+
+<h2>Цена</h2>
+<section>
+  <label class="row">Не дороже флора +, % <input type="number" name="markup" min="0" step="any" inputmode="decimal"></label>
+  <label class="row">От, TON (0 = любая) <input type="number" name="min_price" min="0" step="any" inputmode="decimal"></label>
+  <label class="row">До, TON (0 = любая) <input type="number" name="max_price" min="0" step="any" inputmode="decimal"></label>
+</section>
+
+<h2>Что искать</h2>
+<section>
+  <label class="row">Условие
+    <select name="mode">
+      <option value="and">Монохром и номер</option>
+      <option value="or">Монохром или номер</option>
+      <option value="mono">Только монохром</option>
+      <option value="number">Только номер</option>
+    </select></label>
+  <label class="stack">Одного цвета с фоном не меньше <output id="monoValue"></output>% модели
+    <input type="range" name="mono" min="20" max="90" step="5"></label>
+  <label class="row">Чёрный фон тоже считать монохромом <input type="checkbox" name="black"></label>
+  <label class="stack">Только эти фоны <input type="text" name="backdrops" placeholder="Black, Onyx Black"></label>
+  <label class="stack">Отмечать узоры (под праздник) <input type="text" name="symbols" placeholder="Butterfly, Scythe"></label>
+</section>
+
+<h2>Красивые номера</h2>
+<section>
+  <div class="chips">
+    <label><input type="checkbox" name="rules" value="distinct"><span>Мало разных цифр<small>6008 · 343443</small></span></label>
+    <label><input type="checkbox" name="rules" value="palindrome"><span>Зеркальный<small>123321 · 145541</small></span></label>
+    <label><input type="checkbox" name="rules" value="short"><span>Короткий<small>#7 · #813</small></span></label>
+    <label><input type="checkbox" name="rules" value="repeat"><span>Повтор<small>4545 · 123123</small></span></label>
+    <label><input type="checkbox" name="rules" value="triple"><span>Три подряд<small>27771</small></span></label>
+    <label><input type="checkbox" name="rules" value="ladder"><span>Лесенка<small>1234 · 9876</small></span></label>
+    <label><input type="checkbox" name="rules" value="pairs"><span>Пары<small>112233</small></span></label>
+    <label><input type="checkbox" name="rules" value="round"><span>Круглый<small>5000</small></span></label>
+    <label><input type="checkbox" name="rules" value="special"><span>Особый<small>777 · 1337</small></span></label>
+  </div>
+  <label class="row">Разных цифр не больше <input type="number" name="distinct" min="1" max="10" inputmode="numeric"></label>
+  <label class="row">Короткий: цифр не больше <input type="number" name="short" min="1" max="6" inputmode="numeric"></label>
+  <label class="stack">Свои номера <input type="text" name="numbers" placeholder="2007, 8888"></label>
+</section>
+
+<h2>Проверка</h2>
+<section>
+  <label class="row">Показывать замороженные <input type="checkbox" name="locked"></label>
+  <label class="row">Пауза между кругами, сек <input type="number" name="interval" min="30" inputmode="numeric"></label>
+  <label class="row">Глубина, страниц <input type="number" name="pages" min="1" max="10" inputmode="numeric"></label>
+</section>
+<p class="note">Картинки моделей: @GiftChanges</p>
+<button id="save">Сохранить</button>
+<p class="note" id="preview"></p>
+</form>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const inTelegram = Boolean(tg && tg.platform && tg.platform !== 'unknown');
+const form = document.getElementById('filters');
+let cfg = {on:true, mrkt:true, portals:true, thermos:true, top:10, gifts:'', markup:10, min_price:0, max_price:0,
+  mode:'and', mono:45, black:false, backdrops:'', symbols:'', distinct:3, short:3, numbers:'', locked:false,
+  interval:60, pages:3,
+  rules:['short','distinct','palindrome','repeat','triple','ladder','pairs','round','special']};
+
+// бот передаёт текущие настройки в адресе: ?s=base64
+try {
+  const packed = new URLSearchParams(location.search).get('s');
+  if (packed) {
+    const bytes = Uint8Array.from(atob(packed.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    cfg = {...cfg, ...JSON.parse(new TextDecoder().decode(bytes))};
+  }
+} catch (error) { console.warn(error); }
+
+for (const el of form.elements) {
+  if (!el.name) continue;
+  if (el.name === 'rules') el.checked = cfg.rules.includes(el.value);
+  else if (el.type === 'checkbox') el.checked = Boolean(cfg[el.name]);
+  else el.value = cfg[el.name];
+}
+const range = form.elements.mono;
+const showMono = () => document.getElementById('monoValue').textContent = range.value;
+range.addEventListener('input', showMono);
+showMono();
+
+function save() {
+  const data = {rules: []};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.name === 'rules') { if (el.checked) data.rules.push(el.value); }
+    else data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+  }
+  const text = JSON.stringify(data);
+  if (new TextEncoder().encode(text).length > 4096) {
+    const message = 'Списки слишком длинные, сократи их.';
+    inTelegram ? tg.showAlert(message) : alert(message);
+    return;
+  }
+  if (inTelegram) tg.sendData(text);
+  else document.getElementById('preview').textContent = 'Открой из бота, чтобы сохранить. ' + text;
+}
+form.addEventListener('submit', event => { event.preventDefault(); save(); });
+
+if (inTelegram) {
+  tg.ready();
+  tg.expand();
+  tg.MainButton.setText('Сохранить').onClick(save).show();
+  document.getElementById('save').hidden = true;
+}
+</script>
+</body>
+</html>
